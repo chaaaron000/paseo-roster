@@ -1,0 +1,172 @@
+import { useRpc, useTranslation, useWorkspace, type PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
+import {
+  Markdown,
+  ScrollView,
+  SettingsAction,
+  SettingsCard,
+  SettingsInput,
+  SettingsRow,
+  SettingsSection,
+  useToast,
+  type SettingsInputHandle,
+} from "@getpaseo/plugin/client/ui";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useRef, useState } from "react";
+import { Text, View } from "react-native";
+import { addWorkflowRule, loadRoster, type RosterProfile } from "../shared/rpc";
+import { messages, wordWarning } from "./messages";
+import { ProfileEditor } from "./profile-editor";
+
+type T = (key: string, options?: Record<string, unknown>) => string;
+
+function summary(t: T, profile: RosterProfile): string {
+  const none = t("summary.none");
+  const parts = [
+    profile.model ? `${profile.provider}/${profile.model}` : profile.provider,
+    t("summary.mode", { value: profile.modeId ?? none }),
+    t("summary.thinking", { value: profile.thinkingOptionId ?? none }),
+  ];
+  if (profile.scope === "override") {
+    parts.push(t("summary.changed", { fields: profile.differs.map((d) => t(`field.${d.field}`)).join(", ") }));
+  }
+  if (profile.notes) parts.push(profile.notes.replace(/\s+/g, " ").trim());
+  return parts.join(" · ");
+}
+
+export function RosterPanel({ theme, layout, workspaceId }: PluginWorkspacePanelProps) {
+  const { t: typedT } = useTranslation(messages);
+  const t = typedT as unknown as T;
+  const cwd = useWorkspace(workspaceId, (workspace) => workspace.directory);
+  const load = useRpc(loadRoster);
+  const addRule = useRpc(addWorkflowRule);
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const roster = useQuery({
+    queryKey: ["roster", cwd],
+    queryFn: () => load({ cwd: cwd! }),
+    enabled: Boolean(cwd),
+  });
+
+  // `editing.profile` is the profile being edited; null means a new project profile.
+  const [editing, setEditing] = useState<{ profile: RosterProfile | null; key: number } | null>(null);
+  const [rule, setRule] = useState("");
+  const ruleInput = useRef<SettingsInputHandle>(null);
+
+  const styles = useMemo(
+    () => ({
+      scroll: { flex: 1, backgroundColor: theme.colors.surface0 },
+      content: { padding: layout.compact ? 16 : 24, gap: 24 },
+      muted: { color: theme.colors.foregroundMuted, fontSize: 13, marginBottom: 8 },
+    }),
+    [theme, layout.compact],
+  );
+
+  async function submitRule() {
+    const text = rule.trim();
+    if (!text || !cwd) return;
+    try {
+      await addRule({ cwd, rule: text });
+      ruleInput.current?.replaceText("");
+      setRule("");
+      toast.show(t("workflow.added"), { variant: "success" });
+      await queryClient.invalidateQueries({ queryKey: ["roster", cwd] });
+    } catch (error) {
+      toast.show((error as Error).message, { variant: "error" });
+    }
+  }
+
+  if (!cwd) {
+    return (
+      <View style={[styles.scroll, styles.content]}>
+        <Text style={styles.muted}>{t("panel.unavailable")}</Text>
+      </View>
+    );
+  }
+
+  const data = roster.data;
+  const globalProfiles = data?.profiles.filter((p) => p.scope !== "project") ?? [];
+  const projectProfiles = data?.profiles.filter((p) => p.scope === "project") ?? [];
+  const edit = (profile: RosterProfile | null) => setEditing({ profile, key: Date.now() });
+
+  return (
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      {roster.isPending ? <Text style={styles.muted}>{t("panel.loading")}</Text> : null}
+      {roster.error ? (
+        <SettingsCard>
+          <SettingsRow label={t("panel.loadError")} error={(roster.error as Error).message} />
+        </SettingsCard>
+      ) : null}
+      {data ? (
+        <>
+          <SettingsSection title={t("global.title")}>
+            <Text style={styles.muted}>{t("global.description")}</Text>
+            <SettingsCard>
+              {globalProfiles.length === 0 ? (
+                <SettingsRow label={t("global.empty")} hint={t("global.emptyHint")} />
+              ) : (
+                globalProfiles.map((profile) => (
+                  <SettingsAction
+                    key={profile.name}
+                    label={profile.name}
+                    hint={summary(t, profile)}
+                    actionLabel={t("action.edit")}
+                    onPress={() => edit(profile)}
+                  />
+                ))
+              )}
+            </SettingsCard>
+          </SettingsSection>
+
+          <SettingsSection title={t("project.title")}>
+            <Text style={styles.muted}>{t("project.description", { file: data.profilesFile })}</Text>
+            <SettingsCard>
+              {projectProfiles.map((profile) => (
+                <SettingsAction
+                  key={profile.name}
+                  label={profile.name}
+                  hint={summary(t, profile)}
+                  actionLabel={t("action.edit")}
+                  onPress={() => edit(profile)}
+                />
+              ))}
+              <SettingsAction
+                label={t("project.add")}
+                hint={projectProfiles.length === 0 ? `${t("project.empty")} · ${t("project.addHint")}` : t("project.addHint")}
+                actionLabel={t("action.add")}
+                onPress={() => edit(null)}
+              />
+            </SettingsCard>
+          </SettingsSection>
+
+          {data.warnings.length > 0 ? (
+            <SettingsSection title={t("warnings.title")}>
+              <SettingsCard>
+                {data.warnings.map((warning, i) => (
+                  <SettingsRow key={i} label={t("warnings.label")} error={wordWarning(t, warning)} />
+                ))}
+              </SettingsCard>
+            </SettingsSection>
+          ) : null}
+
+          <SettingsSection title={t("workflow.title")}>
+            <Text style={styles.muted}>{t("workflow.description", { file: data.workflowFile })}</Text>
+            {data.workflow === "" ? <Text style={styles.muted}>{t("workflow.empty")}</Text> : <Markdown>{data.workflow}</Markdown>}
+            <SettingsCard>
+              <SettingsInput ref={ruleInput} label={t("workflow.newRule")} placeholder={t("workflow.placeholder")} onChangeText={setRule} />
+              <SettingsAction
+                label={t("workflow.append")}
+                actionLabel={t("workflow.addRule")}
+                disabled={rule.trim() === ""}
+                onPress={submitRule}
+              />
+            </SettingsCard>
+          </SettingsSection>
+        </>
+      ) : null}
+
+      {editing ? (
+        <ProfileEditor key={editing.key} open onClose={() => setEditing(null)} cwd={cwd} profile={editing.profile} theme={theme} />
+      ) : null}
+    </ScrollView>
+  );
+}

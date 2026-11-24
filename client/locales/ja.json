@@ -1,0 +1,122 @@
+{
+  "panel": {
+    "title": "ロスター",
+    "open": "エージェントロスターを開く",
+    "unavailable": "このワークスペースは利用できません。",
+    "loading": "プロファイルを読み込み中…",
+    "loadError": "ロスターを読み込めませんでした"
+  },
+  "global": {
+    "title": "グローバルプロファイル",
+    "description": "ホストのエージェントプロファイルです（設定 → エージェント）。ここでの変更はこのプロジェクトにのみ適用されます。",
+    "empty": "ホストプロファイルがありません",
+    "emptyHint": "設定 → エージェントでエージェントプロファイルを追加してください。"
+  },
+  "project": {
+    "title": "プロジェクトプロファイル",
+    "description": "このプロジェクトだけにあるプロファイルです（{{file}}）。",
+    "empty": "プロジェクトプロファイルがありません",
+    "add": "新しいプロジェクトプロファイル",
+    "addHint": "このプロジェクトだけで使うプロファイル"
+  },
+  "action": {
+    "add": "追加",
+    "edit": "編集"
+  },
+  "summary": {
+    "mode": "モード {{value}}",
+    "thinking": "思考 {{value}}",
+    "changed": "このプロジェクトで変更: {{fields}}",
+    "none": "-"
+  },
+  "field": {
+    "provider": "プロバイダー",
+    "model": "モデル",
+    "modeId": "モード",
+    "thinkingOptionId": "思考レベル",
+    "notes": "メモ"
+  },
+  "warnings": {
+    "title": "警告",
+    "label": "プロジェクトファイルを確認してください",
+    "duplicateHost": "ホストに「{{name}}」という名前のプロファイルが複数あります。最初のものを使います。",
+    "unnamedEntry": "名前のないプロジェクト項目があるため無視します。",
+    "duplicateEntry": "プロジェクトファイルに「{{name}}」が複数あります。最初の項目を使います。",
+    "providerWithoutModel": "「{{name}}」はプロバイダーを変更していますが、モデルはホストの「{{model}}」のままです。新しいプロバイダーのモデルを指定してください。",
+    "orphanEntry": "「{{name}}」に一致するホストプロファイルがなく、プロバイダーもありません。ホストプロファイルの名前を変更または削除しましたか？"
+  },
+  "workflow": {
+    "title": "ワークフロー",
+    "description": "このプロジェクトのエージェントが従うルールです（{{file}}）。今後のルールを伝えるとエージェントが追加します。",
+    "empty": "まだルールはありません。",
+    "newRule": "新しいルール",
+    "placeholder": "今後、Web 調査は Scout に任せ、出典 URL も報告させる",
+    "append": "WORKFLOW.md に追加",
+    "addRule": "ルールを追加",
+    "added": "ルールを追加しました"
+  },
+  "editor": {
+    "titleEdit": "このプロジェクトの {{name}}",
+    "titleNew": "新しいプロジェクトプロファイル",
+    "hintHost": "変更はこのプロジェクトにのみ適用されます。「ホストに従う」のままの項目はホストプロファイルに従います。",
+    "hintProject": "プロジェクトプロファイルはこのプロジェクトの .paseo/roster/profiles.toml にのみあります。",
+    "section": "プロファイル",
+    "name": "名前",
+    "namePlaceholder": "Unity Builder",
+    "followHost": "ホストに従う（{{value}}）",
+    "hostValue": "ホスト: {{value}}",
+    "unset": "未設定",
+    "chooseProvider": "プロバイダーを選択",
+    "providerDefault": "プロバイダーの既定",
+    "modelDefault": "モデルの既定",
+    "notInCatalog": "{{value}}（カタログにありません）",
+    "unavailable": "{{value}}（利用不可）",
+    "notesPlaceholder": "このプロファイルの用途といつ使うか",
+    "notesFollowHost": "ホストのメモに従う",
+    "catalogError": "カタログ: {{error}}",
+    "notSaved": "保存されていません",
+    "problem": "問題",
+    "save": "このプロジェクトに保存",
+    "saveAction": "保存",
+    "saving": "保存中…",
+    "force": "それでも保存",
+    "forceHint": "カタログが古い場合にカタログの確認をスキップします",
+    "forceAction": "強制保存",
+    "resetOverride": "ホストプロファイルに戻す",
+    "resetAction": "元に戻す",
+    "deleteProject": "このプロジェクトプロファイルを削除",
+    "deleteAction": "削除",
+    "moveToGlobal": "グローバルプロファイルに移動",
+    "moveToGlobalHint": "すべてのプロジェクトで使えるホストプロファイルになり、このプロジェクトのファイルからは外れます。",
+    "moveToProject": "このプロジェクトに移動",
+    "moveToProjectHint": "このプロジェクトで使っていた値をプロジェクトプロファイルとして保存し、ホストプロファイルは削除します。他のプロジェクトでは使えなくなります。",
+    "moveAction": "移動",
+    "confirmMove": "「{{name}}」を移動しますか？",
+    "confirmAction": "今すぐ移動",
+    "saveFirst": "移動する前に変更を保存するか、保存せずに閉じてください。"
+  },
+  "error": {
+    "emptyName": "プロファイル名を入力してください。",
+    "needsProvider": "プロジェクトプロファイル「{{name}}」のプロバイダーを選択してください。",
+    "notProject": "「{{name}}」はプロジェクトプロファイルではありません。",
+    "notHost": "「{{name}}」という名前のグローバルプロファイルはありません。",
+    "nameTaken": "「{{name}}」という名前のグローバルプロファイルがすでにあります。先にどちらかの名前を変更してください。"
+  },
+  "problem": {
+    "unknownProvider": "プロバイダー「{{value}}」はこのホストにありません。利用可能: {{options}}。",
+    "unknownModel": "{{provider}} にモデル「{{value}}」はありません。利用可能: {{options}}。",
+    "unknownThinking": "{{model}} に思考レベル「{{value}}」はありません。利用可能: {{options}}。",
+    "noThinking": "モデル {{model}} には思考レベルのオプションがないため、「{{value}}」は適用できません。",
+    "unknownMode": "{{provider}} にモード「{{value}}」はありません。利用可能: {{options}}。"
+  },
+  "result": {
+    "override": "このプロジェクトの「{{name}}」の変更を保存しました。",
+    "host": "「{{name}}」はホストプロファイルに従うようになりました。",
+    "project": "プロジェクトプロファイル「{{name}}」を保存しました。",
+    "removedOverride": "「{{name}}」は再びホストプロファイルに従います。",
+    "removedProject": "プロジェクトプロファイル「{{name}}」を削除しました。",
+    "rewritten": "ファイルを書き直したため、コメントは失われました。",
+    "movedToGlobal": "「{{name}}」をグローバルプロファイルに移動しました。",
+    "movedToProject": "「{{name}}」をこのプロジェクトに移動しました。"
+  }
+}

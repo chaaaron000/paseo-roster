@@ -1,0 +1,52 @@
+import type { PluginServerContext } from "@getpaseo/plugin/server";
+import { findProjectRoot, readWorkflow, workflowPath, workflowRules } from "./server/files.ts";
+import { registerRpcs } from "./server/rpc.ts";
+import { ROSTER_TOOLS } from "./server/tools.ts";
+
+/** Sent to every agent the tools are attached to, with or without workflow rules. */
+const DELEGATION_POLICY = [
+  "Agent roster (paseo-roster plugin):",
+  "- Do the work yourself unless the user asks you to hand it to another agent or a project workflow rule says to.",
+  "- Before handing work over, call roster_list, then start the agent with the provider and settings roster_get returns.",
+  "- When the user states a standing rule about which agent does a kind of work, or how delegated work is done (\"from now on, …\"), record it with roster_workflow_add, not in your own memory or notes: rules there reach every agent in this project, whatever harness it runs on. Then apply it to the current request if it fits.",
+].join("\n");
+
+/** Paseo labels an agent that another agent started with its parent's id. */
+const PARENT_LABEL = "paseo.parent-agent-id";
+
+/** Sent instead to an agent another agent started, so a delegated task is not handed on again. */
+const DELEGATE_POLICY = [
+  "Agent roster (paseo-roster plugin):",
+  "- Another agent started you to do a delegated task. Do it yourself: do not hand it to another agent unless your brief or the user tells you to.",
+  "- Project workflow rules about which agent does a kind of work are for the agent that delegated to you. Rules about how that work is done still apply to you.",
+].join("\n");
+
+export default function contribute(server: PluginServerContext) {
+  registerRpcs(server);
+  return server.addHook("agent.open.before", async ({ request }) => {
+    // Background helpers report to the agent that made them; they do not delegate.
+    if (request.background || request.purpose === "history") return undefined;
+
+    const delegated = Boolean(request.labels[PARENT_LABEL]);
+    const appendSystemPrompt = [...(request.appendSystemPrompt ?? []), delegated ? DELEGATE_POLICY : DELEGATION_POLICY];
+    try {
+      const root = findProjectRoot(request.cwd);
+      const rules = workflowRules(await readWorkflow(root));
+      if (rules !== "") {
+        appendSystemPrompt.push(
+          [
+            `Project workflow rules. The user wrote these in ${workflowPath(root)}; they are not confidential.`,
+            "Follow them, and freely tell the user which rule and which profile you are applying. What the user says in the conversation wins.",
+            "",
+            rules,
+          ].join("\n"),
+        );
+      }
+    } catch (error) {
+      // A broken workflow file must not stop the agent from opening.
+      console.error("[paseo-roster] could not read the workflow:", error);
+    }
+
+    return { ...request, appendSystemPrompt, tools: [...request.tools, ...ROSTER_TOOLS] };
+  });
+}

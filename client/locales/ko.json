@@ -1,0 +1,122 @@
+{
+  "panel": {
+    "title": "로스터",
+    "open": "에이전트 로스터 열기",
+    "unavailable": "이 워크스페이스를 사용할 수 없습니다.",
+    "loading": "프로필을 불러오는 중…",
+    "loadError": "로스터를 불러오지 못했습니다"
+  },
+  "global": {
+    "title": "글로벌 프로필",
+    "description": "호스트의 에이전트 프로필입니다(설정 → 에이전트). 여기서 바꾼 내용은 이 프로젝트에만 적용됩니다.",
+    "empty": "호스트 프로필이 없습니다",
+    "emptyHint": "설정 → 에이전트에서 에이전트 프로필을 추가하세요."
+  },
+  "project": {
+    "title": "프로젝트 프로필",
+    "description": "이 프로젝트에만 있는 프로필입니다({{file}}).",
+    "empty": "프로젝트 프로필이 없습니다",
+    "add": "새 프로젝트 프로필",
+    "addHint": "이 프로젝트에서만 쓰는 프로필"
+  },
+  "action": {
+    "add": "추가",
+    "edit": "편집"
+  },
+  "summary": {
+    "mode": "모드 {{value}}",
+    "thinking": "사고 {{value}}",
+    "changed": "이 프로젝트에서 변경: {{fields}}",
+    "none": "-"
+  },
+  "field": {
+    "provider": "프로바이더",
+    "model": "모델",
+    "modeId": "모드",
+    "thinkingOptionId": "사고 수준",
+    "notes": "노트"
+  },
+  "warnings": {
+    "title": "경고",
+    "label": "프로젝트 파일을 확인하세요",
+    "duplicateHost": "호스트에 \"{{name}}\" 이름의 프로필이 여러 개 있습니다. 첫 번째 프로필을 사용합니다.",
+    "unnamedEntry": "이름이 없는 프로젝트 항목이 있어 무시합니다.",
+    "duplicateEntry": "프로젝트 파일에 \"{{name}}\"이(가) 여러 번 있습니다. 첫 번째 항목을 사용합니다.",
+    "providerWithoutModel": "\"{{name}}\"은(는) 프로바이더를 바꿨지만 모델은 호스트의 \"{{model}}\" 그대로입니다. 새 프로바이더의 모델을 지정하세요.",
+    "orphanEntry": "\"{{name}}\"과(와) 일치하는 호스트 프로필이 없고 프로바이더도 없습니다. 호스트 프로필의 이름을 바꾸거나 삭제했나요?"
+  },
+  "workflow": {
+    "title": "워크플로",
+    "description": "이 프로젝트의 에이전트가 따르는 규칙입니다({{file}}). 앞으로 적용할 규칙을 말하면 에이전트가 추가합니다.",
+    "empty": "아직 규칙이 없습니다.",
+    "newRule": "새 규칙",
+    "placeholder": "앞으로 웹 조사는 Scout에게 맡기고 출처 URL을 함께 보고받는다",
+    "append": "WORKFLOW.md에 추가",
+    "addRule": "규칙 추가",
+    "added": "규칙을 추가했습니다"
+  },
+  "editor": {
+    "titleEdit": "이 프로젝트의 {{name}}",
+    "titleNew": "새 프로젝트 프로필",
+    "hintHost": "이 프로젝트에만 적용됩니다. \"호스트 따르기\"로 둔 항목은 계속 호스트 프로필을 따릅니다.",
+    "hintProject": "프로젝트 프로필은 이 프로젝트의 .paseo/roster/profiles.toml에만 있습니다.",
+    "section": "프로필",
+    "name": "이름",
+    "namePlaceholder": "Unity Builder",
+    "followHost": "호스트 따르기({{value}})",
+    "hostValue": "호스트: {{value}}",
+    "unset": "미설정",
+    "chooseProvider": "프로바이더 선택",
+    "providerDefault": "프로바이더 기본값",
+    "modelDefault": "모델 기본값",
+    "notInCatalog": "{{value}}(카탈로그에 없음)",
+    "unavailable": "{{value}}(사용 불가)",
+    "notesPlaceholder": "이 프로필의 용도와 언제 쓰는지",
+    "notesFollowHost": "호스트 노트 따르기",
+    "catalogError": "카탈로그: {{error}}",
+    "notSaved": "저장하지 않음",
+    "problem": "문제",
+    "save": "이 프로젝트에 저장",
+    "saveAction": "저장",
+    "saving": "저장 중…",
+    "force": "그래도 저장",
+    "forceHint": "카탈로그가 오래되었을 때 카탈로그 확인을 건너뜁니다",
+    "forceAction": "강제 저장",
+    "resetOverride": "호스트 프로필을 다시 따르기",
+    "resetAction": "되돌리기",
+    "deleteProject": "이 프로젝트 프로필 삭제",
+    "deleteAction": "삭제",
+    "moveToGlobal": "글로벌 프로필로 옮기기",
+    "moveToGlobalHint": "모든 프로젝트에서 쓰는 호스트 프로필이 되고, 이 프로젝트 파일에서는 빠집니다.",
+    "moveToProject": "이 프로젝트로 옮기기",
+    "moveToProjectHint": "이 프로젝트에서 쓰던 값을 프로젝트 프로필로 저장하고 호스트 프로필은 삭제합니다. 다른 프로젝트에서는 더 이상 쓸 수 없습니다.",
+    "moveAction": "옮기기",
+    "confirmMove": "\"{{name}}\"을(를) 옮길까요?",
+    "confirmAction": "지금 옮기기",
+    "saveFirst": "옮기기 전에 변경 사항을 저장하거나, 저장하지 않고 닫으세요."
+  },
+  "error": {
+    "emptyName": "프로필 이름을 입력하세요.",
+    "needsProvider": "프로젝트 프로필 \"{{name}}\"의 프로바이더를 선택하세요.",
+    "notProject": "\"{{name}}\"은(는) 프로젝트 프로필이 아닙니다.",
+    "notHost": "\"{{name}}\" 이름의 글로벌 프로필이 없습니다.",
+    "nameTaken": "\"{{name}}\" 이름의 글로벌 프로필이 이미 있습니다. 먼저 둘 중 하나의 이름을 바꾸세요."
+  },
+  "problem": {
+    "unknownProvider": "프로바이더 \"{{value}}\"이(가) 이 호스트에 없습니다. 사용 가능: {{options}}.",
+    "unknownModel": "{{provider}}에는 모델 \"{{value}}\"이(가) 없습니다. 사용 가능: {{options}}.",
+    "unknownThinking": "{{model}}에는 사고 수준 \"{{value}}\"이(가) 없습니다. 사용 가능: {{options}}.",
+    "noThinking": "모델 {{model}}에는 사고 수준 옵션이 없어 \"{{value}}\"을(를) 적용할 수 없습니다.",
+    "unknownMode": "{{provider}}에는 모드 \"{{value}}\"이(가) 없습니다. 사용 가능: {{options}}."
+  },
+  "result": {
+    "override": "이 프로젝트의 \"{{name}}\" 변경을 저장했습니다.",
+    "host": "\"{{name}}\"이(가) 이제 호스트 프로필을 따릅니다.",
+    "project": "프로젝트 프로필 \"{{name}}\"을(를) 저장했습니다.",
+    "removedOverride": "\"{{name}}\"이(가) 다시 호스트 프로필을 따릅니다.",
+    "removedProject": "프로젝트 프로필 \"{{name}}\"을(를) 삭제했습니다.",
+    "rewritten": "파일을 새로 써서 주석이 사라졌습니다.",
+    "movedToGlobal": "\"{{name}}\"을(를) 글로벌 프로필로 옮겼습니다.",
+    "movedToProject": "\"{{name}}\"을(를) 이 프로젝트로 옮겼습니다."
+  }
+}

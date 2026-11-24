@@ -1,0 +1,122 @@
+{
+  "panel": {
+    "title": "Roster",
+    "open": "Open agent roster",
+    "unavailable": "This workspace is not available.",
+    "loading": "Loading profiles…",
+    "loadError": "Could not load the roster"
+  },
+  "global": {
+    "title": "Global profiles",
+    "description": "The host's agent profiles (Settings → Agents). Changes made here apply to this project only.",
+    "empty": "No host profiles yet",
+    "emptyHint": "Add agent profiles in Settings → Agents."
+  },
+  "project": {
+    "title": "Project profiles",
+    "description": "Profiles that exist only in this project ({{file}}).",
+    "empty": "No project profiles yet",
+    "add": "New project profile",
+    "addHint": "A profile that exists only in this project"
+  },
+  "action": {
+    "add": "Add",
+    "edit": "Edit"
+  },
+  "summary": {
+    "mode": "mode {{value}}",
+    "thinking": "thinking {{value}}",
+    "changed": "changed here: {{fields}}",
+    "none": "-"
+  },
+  "field": {
+    "provider": "Provider",
+    "model": "Model",
+    "modeId": "Mode",
+    "thinkingOptionId": "Thinking",
+    "notes": "Notes"
+  },
+  "warnings": {
+    "title": "Warnings",
+    "label": "Check the project file",
+    "duplicateHost": "The host has more than one profile named \"{{name}}\"; the first one is used.",
+    "unnamedEntry": "A project entry has no name and is ignored.",
+    "duplicateEntry": "The project file lists \"{{name}}\" more than once; the first entry is used.",
+    "providerWithoutModel": "\"{{name}}\" changes the provider but keeps the host model \"{{model}}\". Set a model for the new provider.",
+    "orphanEntry": "\"{{name}}\" matches no host profile and has no provider. Was the host profile renamed or deleted?"
+  },
+  "workflow": {
+    "title": "Workflow",
+    "description": "Rules agents in this project follow ({{file}}). Agents add one when you state a standing rule.",
+    "empty": "No rules yet.",
+    "newRule": "New rule",
+    "placeholder": "From now on, have Scout do web research and report source URLs",
+    "append": "Append to WORKFLOW.md",
+    "addRule": "Add rule",
+    "added": "Rule added"
+  },
+  "editor": {
+    "titleEdit": "{{name}} in this project",
+    "titleNew": "New project profile",
+    "hintHost": "Changes apply to this project only. Fields left on \"Follow host\" keep following the host profile.",
+    "hintProject": "A project profile exists only in this project's .paseo/roster/profiles.toml.",
+    "section": "Profile",
+    "name": "Name",
+    "namePlaceholder": "Unity Builder",
+    "followHost": "Follow host ({{value}})",
+    "hostValue": "Host: {{value}}",
+    "unset": "unset",
+    "chooseProvider": "Choose a provider",
+    "providerDefault": "Provider default",
+    "modelDefault": "Model default",
+    "notInCatalog": "{{value}} (not in catalog)",
+    "unavailable": "{{value}} (unavailable)",
+    "notesPlaceholder": "What this profile is for, and when to use it",
+    "notesFollowHost": "Follow the host's notes",
+    "catalogError": "Catalog: {{error}}",
+    "notSaved": "Not saved",
+    "problem": "Problem",
+    "save": "Save to this project",
+    "saveAction": "Save",
+    "saving": "Saving…",
+    "force": "Save anyway",
+    "forceHint": "Skip the catalog check, for a catalog that is out of date",
+    "forceAction": "Force save",
+    "resetOverride": "Follow the host profile again",
+    "resetAction": "Reset",
+    "deleteProject": "Delete this project profile",
+    "deleteAction": "Delete",
+    "moveToGlobal": "Move to global profiles",
+    "moveToGlobalHint": "Becomes a host profile every project can use, and leaves this project's file.",
+    "moveToProject": "Move into this project",
+    "moveToProjectHint": "Keeps the values this project uses as a project profile and deletes the host profile. Other projects can no longer use it.",
+    "moveAction": "Move",
+    "confirmMove": "Move \"{{name}}\"?",
+    "confirmAction": "Move now",
+    "saveFirst": "Save or close without saving before moving."
+  },
+  "error": {
+    "emptyName": "Give the profile a name.",
+    "needsProvider": "Choose a provider for the project profile \"{{name}}\".",
+    "notProject": "\"{{name}}\" is not a project profile.",
+    "notHost": "No global profile is named \"{{name}}\".",
+    "nameTaken": "A global profile named \"{{name}}\" already exists. Rename one of them first."
+  },
+  "problem": {
+    "unknownProvider": "Provider \"{{value}}\" is not on this host. Available: {{options}}.",
+    "unknownModel": "Model \"{{value}}\" is not offered by {{provider}}. Available: {{options}}.",
+    "unknownThinking": "Thinking option \"{{value}}\" is not offered by {{model}}. Available: {{options}}.",
+    "noThinking": "Model {{model}} has no thinking options, so \"{{value}}\" does not apply.",
+    "unknownMode": "Mode \"{{value}}\" is not offered by {{provider}}. Available: {{options}}."
+  },
+  "result": {
+    "override": "Saved the change to \"{{name}}\" for this project.",
+    "host": "\"{{name}}\" now follows the host profile.",
+    "project": "Saved the project profile \"{{name}}\".",
+    "removedOverride": "\"{{name}}\" follows the host profile again.",
+    "removedProject": "Deleted the project profile \"{{name}}\".",
+    "rewritten": "The file was rewritten, and its comments were lost.",
+    "movedToGlobal": "Moved \"{{name}}\" to the global profiles.",
+    "movedToProject": "Moved \"{{name}}\" into this project."
+  }
+}

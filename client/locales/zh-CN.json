@@ -1,0 +1,122 @@
+{
+  "panel": {
+    "title": "名册",
+    "open": "打开智能体名册",
+    "unavailable": "此工作区不可用。",
+    "loading": "正在加载配置…",
+    "loadError": "无法加载名册"
+  },
+  "global": {
+    "title": "全局配置",
+    "description": "主机的智能体配置（设置 → 智能体）。在此所做的更改只应用于本项目。",
+    "empty": "还没有主机配置",
+    "emptyHint": "请在设置 → 智能体中添加智能体配置。"
+  },
+  "project": {
+    "title": "项目配置",
+    "description": "仅存在于本项目的配置（{{file}}）。",
+    "empty": "还没有项目配置",
+    "add": "新建项目配置",
+    "addHint": "仅在本项目中使用的配置"
+  },
+  "action": {
+    "add": "添加",
+    "edit": "编辑"
+  },
+  "summary": {
+    "mode": "模式 {{value}}",
+    "thinking": "思考 {{value}}",
+    "changed": "本项目中已更改：{{fields}}",
+    "none": "-"
+  },
+  "field": {
+    "provider": "提供方",
+    "model": "模型",
+    "modeId": "模式",
+    "thinkingOptionId": "思考级别",
+    "notes": "备注"
+  },
+  "warnings": {
+    "title": "警告",
+    "label": "请检查项目文件",
+    "duplicateHost": "主机上有多个名为“{{name}}”的配置，将使用第一个。",
+    "unnamedEntry": "有一个没有名称的项目条目，已忽略。",
+    "duplicateEntry": "项目文件中多次列出“{{name}}”，将使用第一个条目。",
+    "providerWithoutModel": "“{{name}}”更改了提供方，但仍使用主机模型“{{model}}”。请为新的提供方设置模型。",
+    "orphanEntry": "“{{name}}”没有匹配的主机配置，也没有提供方。主机配置是否已重命名或删除？"
+  },
+  "workflow": {
+    "title": "工作流",
+    "description": "本项目中的智能体遵循的规则（{{file}}）。当你说出今后适用的规则时，智能体会添加一条。",
+    "empty": "还没有规则。",
+    "newRule": "新规则",
+    "placeholder": "今后网络调研交给 Scout，并一起报告来源 URL",
+    "append": "追加到 WORKFLOW.md",
+    "addRule": "添加规则",
+    "added": "已添加规则"
+  },
+  "editor": {
+    "titleEdit": "本项目中的 {{name}}",
+    "titleNew": "新建项目配置",
+    "hintHost": "更改只应用于本项目。保持“跟随主机”的字段会继续跟随主机配置。",
+    "hintProject": "项目配置只存在于本项目的 .paseo/roster/profiles.toml 中。",
+    "section": "配置",
+    "name": "名称",
+    "namePlaceholder": "Unity Builder",
+    "followHost": "跟随主机（{{value}}）",
+    "hostValue": "主机：{{value}}",
+    "unset": "未设置",
+    "chooseProvider": "选择提供方",
+    "providerDefault": "提供方默认",
+    "modelDefault": "模型默认",
+    "notInCatalog": "{{value}}（不在目录中）",
+    "unavailable": "{{value}}（不可用）",
+    "notesPlaceholder": "此配置的用途以及何时使用",
+    "notesFollowHost": "跟随主机备注",
+    "catalogError": "目录：{{error}}",
+    "notSaved": "未保存",
+    "problem": "问题",
+    "save": "保存到本项目",
+    "saveAction": "保存",
+    "saving": "正在保存…",
+    "force": "仍然保存",
+    "forceHint": "目录过期时跳过目录检查",
+    "forceAction": "强制保存",
+    "resetOverride": "重新跟随主机配置",
+    "resetAction": "还原",
+    "deleteProject": "删除此项目配置",
+    "deleteAction": "删除",
+    "moveToGlobal": "移到全局配置",
+    "moveToGlobalHint": "成为所有项目都能使用的主机配置，并从本项目文件中移除。",
+    "moveToProject": "移到本项目",
+    "moveToProjectHint": "将本项目使用的值保存为项目配置，并删除主机配置。其他项目将无法再使用它。",
+    "moveAction": "移动",
+    "confirmMove": "要移动“{{name}}”吗？",
+    "confirmAction": "立即移动",
+    "saveFirst": "移动前请先保存更改，或不保存直接关闭。"
+  },
+  "error": {
+    "emptyName": "请输入配置名称。",
+    "needsProvider": "请为项目配置“{{name}}”选择提供方。",
+    "notProject": "“{{name}}”不是项目配置。",
+    "notHost": "没有名为“{{name}}”的全局配置。",
+    "nameTaken": "已存在名为“{{name}}”的全局配置。请先重命名其中一个。"
+  },
+  "problem": {
+    "unknownProvider": "此主机上没有提供方“{{value}}”。可用：{{options}}。",
+    "unknownModel": "{{provider}} 不提供模型“{{value}}”。可用：{{options}}。",
+    "unknownThinking": "{{model}} 不提供思考级别“{{value}}”。可用：{{options}}。",
+    "noThinking": "模型 {{model}} 没有思考级别选项，因此“{{value}}”不适用。",
+    "unknownMode": "{{provider}} 不提供模式“{{value}}”。可用：{{options}}。"
+  },
+  "result": {
+    "override": "已保存本项目中对“{{name}}”的更改。",
+    "host": "“{{name}}”现在跟随主机配置。",
+    "project": "已保存项目配置“{{name}}”。",
+    "removedOverride": "“{{name}}”重新跟随主机配置。",
+    "removedProject": "已删除项目配置“{{name}}”。",
+    "rewritten": "文件已被重写，其中的注释已丢失。",
+    "movedToGlobal": "已将“{{name}}”移到全局配置。",
+    "movedToProject": "已将“{{name}}”移到本项目。"
+  }
+}
