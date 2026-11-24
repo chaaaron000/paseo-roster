@@ -35,6 +35,47 @@ const problemSchema = z.object({
 });
 export type ProblemData = z.infer<typeof problemSchema>;
 
+export const ENSEMBLE_MODES = ["compare", "harvest", "synthesize", "council"] as const;
+export type EnsembleModeId = (typeof ENSEMBLE_MODES)[number];
+
+/** Which agent an ensemble starts: harness, model, permission mode, thinking level. */
+const setupSchema = z.object({
+  provider: z.string().min(1),
+  model: z.string().min(1).optional(),
+  modeId: z.string().min(1).optional(),
+  thinkingOptionId: z.string().min(1).optional(),
+});
+export type AgentSetupData = z.infer<typeof setupSchema>;
+
+const memberSchema = setupSchema.extend({
+  lens: z.string().optional(),
+  label: z.string().optional(),
+});
+export type EnsembleMemberData = z.infer<typeof memberSchema>;
+
+/** Language-neutral reason an ensemble cannot run; the app words it. */
+const ensembleProblemSchema = z.object({
+  code: z.enum(["bad-member", "too-few-members", "bad-mode", "bad-synthesizer"]),
+  index: z.number().optional(),
+  mode: z.string().optional(),
+});
+export type EnsembleProblemData = z.infer<typeof ensembleProblemSchema>;
+
+/** A setup the host's catalog does not offer: `member` is its index, or absent for the synthesizer. */
+const setupProblemSchema = z.object({ member: z.number().optional(), problem: problemSchema });
+export type SetupProblemData = z.infer<typeof setupProblemSchema>;
+
+const ensembleSchema = z.object({
+  name: z.string(),
+  mode: z.enum(ENSEMBLE_MODES),
+  /** As written in the file; entries without a provider are left out and reported in problems. */
+  members: z.array(memberSchema),
+  synthesizer: setupSchema.optional(),
+  notes: z.string().optional(),
+  problems: z.array(ensembleProblemSchema),
+});
+export type RosterEnsemble = z.infer<typeof ensembleSchema>;
+
 export const loadRoster = defineRpc({
   name: "roster.load",
   input: z.object({ cwd: z.string().min(1) }),
@@ -42,10 +83,42 @@ export const loadRoster = defineRpc({
     root: z.string(),
     profilesFile: z.string(),
     workflowFile: z.string(),
+    ensemblesFile: z.string(),
     profiles: z.array(profileSchema),
     warnings: z.array(warningSchema),
     workflow: z.string(),
+    ensembles: z.array(ensembleSchema),
   }),
+});
+
+export const setEnsemble = defineRpc({
+  name: "roster.ensemble.set",
+  input: z.object({
+    cwd: z.string().min(1),
+    name: z.string().min(1),
+    set: z.object({
+      members: z.array(memberSchema).optional(),
+      mode: z.enum(ENSEMBLE_MODES).optional(),
+      synthesizer: setupSchema.optional(),
+      notes: z.string().optional(),
+    }),
+    unset: z.array(z.enum(["members", "mode", "synthesizer", "notes"])),
+    force: z.boolean().optional(),
+  }),
+  output: z.object({
+    ok: z.boolean(),
+    error: z.literal("empty-name").optional(),
+    problems: z.array(ensembleProblemSchema),
+    setupProblems: z.array(setupProblemSchema),
+    created: z.boolean().optional(),
+    preserved: z.boolean().optional(),
+  }),
+});
+
+export const removeEnsemble = defineRpc({
+  name: "roster.ensemble.remove",
+  input: z.object({ cwd: z.string().min(1), name: z.string().min(1) }),
+  output: z.object({ removed: z.boolean(), preserved: z.boolean() }),
 });
 
 export const loadCatalog = defineRpc({

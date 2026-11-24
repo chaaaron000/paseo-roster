@@ -118,5 +118,90 @@
     "rewritten": "文件已被重写，其中的注释已丢失。",
     "movedToGlobal": "已将“{{name}}”移到全局配置。",
     "movedToProject": "已将“{{name}}”移到本项目。"
+  },
+  "ensembles": {
+    "title": "合奏",
+    "description": "每个成员各自指定执行框架和模型的一组代理，一次接收同一请求，便于比较或合并它们的回答（{{file}}）。请让代理来运行。",
+    "empty": "还没有合奏",
+    "add": "新建合奏",
+    "addHint": "混合不同执行框架和模型的两个或以上成员",
+    "noMembers": "没有成员",
+    "synthBy": "综合: {{name}}",
+    "synthSelf": "综合: 发起运行的代理",
+    "cannotRun": "无法运行: {{reason}}"
+  },
+  "mode": {
+    "compare": "对比",
+    "harvest": "提取长处",
+    "synthesize": "综合",
+    "council": "评审会"
+  },
+  "modeHint": {
+    "compare": "草稿并排放置，不做合并。",
+    "harvest": "按方面列表说明哪份草稿做得最好，不做合并。",
+    "synthesize": "把各草稿最好的部分合成一个结果。",
+    "council": "成员在隐去名字的情况下评审并排序所有草稿，然后结合这些评审进行综合。"
+  },
+  "ensembleEditor": {
+    "titleEdit": "合奏 {{name}}",
+    "titleNew": "新建合奏",
+    "hint": "保存在本项目的 .paseo/roster/ensembles.toml 中。每个成员独立于代理配置，直接指定执行框架和模型，所有成员收到相同的请求。",
+    "section": "合奏",
+    "name": "名称",
+    "namePlaceholder": "design",
+    "mode": "模式",
+    "synthesizer": "负责综合",
+    "synthSelf": "发起运行的代理",
+    "noSynthesis": "对比模式没有综合步骤。",
+    "member": "成员 {{n}}",
+    "label": "显示名称",
+    "lens": "视角",
+    "lensPlaceholder": "可选，仅给该成员的方向，例如: 大胆且实验性",
+    "removeMember": "移除成员 {{n}}",
+    "removeAction": "移除",
+    "addMember": "添加成员",
+    "addMemberHint": "另一个执行框架或模型，或同一模型配上另一个视角",
+    "notesPlaceholder": "这个合奏的用途",
+    "delete": "删除此合奏",
+    "deleteHint": "过去的运行结果仍保留在 .paseo/roster/runs 中。",
+    "confirmDelete": "删除“{{name}}”？",
+    "modeHint": "成员会把结果写入文件。写入前需要批准的模式会在运行中请求你的批准。",
+    "synthCustom": "指定执行框架和模型",
+    "permissionMode": "权限模式",
+    "findModel": "查找模型",
+    "findModelHint": "共有 {{count}} 个模型；列表只显示前 {{shown}} 个匹配项。",
+    "findModelPlaceholder": "例如 gemini-4、opus",
+    "noHarness": "尚未选择执行框架",
+    "expandToEdit": "展开以选择执行框架和模型",
+    "summaryPermission": "权限 {{value}}",
+    "summaryLens": "视角: {{value}}",
+    "collapse": "收起",
+    "expand": "展开",
+    "collapseAll": "收起所有成员",
+    "expandAll": "展开所有成员",
+    "edit": "编辑",
+    "modeTooltipIdle": "将鼠标移到模式上即可查看其工作方式。"
+  },
+  "ensembleProblem": {
+    "emptyName": "请输入合奏名称。",
+    "badMember": "成员 {{n}} 不是配置名称。",
+    "tooFewMembers": "合奏至少需要两个成员。",
+    "badMode": "未知模式“{{mode}}”。",
+    "badSynthesizer": "负责综合的需要一个执行框架。",
+    "noProvider": "请为每个成员选择执行框架，或移除没有执行框架的成员。",
+    "noSynthProvider": "请为负责综合的选择执行框架。",
+    "inMember": "成员 {{n}}: {{problem}}",
+    "inSynthesizer": "负责综合: {{problem}}"
+  },
+  "ensembleResult": {
+    "created": "已创建合奏“{{name}}”。",
+    "updated": "已保存合奏“{{name}}”。",
+    "removed": "已删除合奏“{{name}}”。"
+  },
+  "modeDetail": {
+    "compare": "1. 为每个成员启动一个代理并发送相同的请求，各自在自己的文件夹中写入 result.md。\n2. 全部完成后，发起运行的代理会收到结果位置，并用几行说明各草稿的不同之处。\n不做合并，也不使用负责综合的代理。代理数: 与成员数相同。",
+    "harvest": "1. 每个成员针对同一请求写一份草稿。\n2. 负责综合的代理阅读所有草稿并列表：对请求重要的每个方面（UI 工作如布局、视觉风格、文案、空状态和错误状态），哪份草稿做得最好、原因以及该看哪里。\n3. 另外列出只有一份草稿才有的好点子。\n草稿不做合并。结果: synthesis.md。没有负责综合的代理时，由发起运行的代理完成这一步。",
+    "synthesize": "1. 每个成员针对同一请求写一份草稿。\n2. 负责综合的代理把最好的部分合成一个风格一致的结果；草稿之间冲突时选择其一并说明原因。\n3. 最后注明出处：哪个点子来自哪份草稿。\n结果: synthesis.md（其他文件在 synthesis/）。没有负责综合的代理时，由发起运行的代理完成这一步。",
+    "council": "1. 每个成员针对同一请求写一份草稿。\n2. 隐去名字并打乱顺序，把草稿复制为 Draft A、B、C…\n3. 每个成员以同一标准评审所有草稿（包括自己的）并排序。\n4. 负责综合的代理先读评审，最重视多位评审者共同指出的问题，把草稿合成一个结果，并注明出处和总体排名。\n代理轮次约为两倍。草稿少于两份时跳过评审。"
   }
 }

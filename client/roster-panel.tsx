@@ -13,8 +13,9 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { Text, View } from "react-native";
-import { addWorkflowRule, loadRoster, type RosterProfile } from "../shared/rpc";
-import { messages, wordWarning } from "./messages";
+import { addWorkflowRule, loadRoster, type AgentSetupData, type RosterEnsemble, type RosterProfile } from "../shared/rpc";
+import { EnsembleEditor } from "./ensemble-editor";
+import { messages, wordEnsembleProblem, wordWarning } from "./messages";
 import { ProfileEditor } from "./profile-editor";
 
 type T = (key: string, options?: Record<string, unknown>) => string;
@@ -30,6 +31,26 @@ function summary(t: T, profile: RosterProfile): string {
     parts.push(t("summary.changed", { fields: profile.differs.map((d) => t(`field.${d.field}`)).join(", ") }));
   }
   if (profile.notes) parts.push(profile.notes.replace(/\s+/g, " ").trim());
+  return parts.join(" · ");
+}
+
+/** A setup in a few words: the model (or harness), its thinking level, and a member's lens. */
+function setupText(setup: AgentSetupData & { lens?: string; label?: string }): string {
+  let text = setup.label ?? setup.model ?? setup.provider;
+  if (setup.thinkingOptionId) text += ` ${setup.thinkingOptionId}`;
+  if (setup.lens) text += ` (${setup.lens})`;
+  return text;
+}
+
+function ensembleSummary(t: T, ensemble: RosterEnsemble): string {
+  const parts = [t(`mode.${ensemble.mode}`), ensemble.members.map(setupText).join(", ") || t("ensembles.noMembers")];
+  if (ensemble.mode !== "compare") {
+    parts.push(ensemble.synthesizer ? t("ensembles.synthBy", { name: setupText(ensemble.synthesizer) }) : t("ensembles.synthSelf"));
+  }
+  if (ensemble.notes) parts.push(ensemble.notes.replace(/\s+/g, " ").trim());
+  if (ensemble.problems.length > 0) {
+    parts.push(t("ensembles.cannotRun", { reason: ensemble.problems.map((p) => wordEnsembleProblem(t, p)).join(" ") }));
+  }
   return parts.join(" · ");
 }
 
@@ -49,6 +70,8 @@ export function RosterPanel({ theme, layout, workspaceId }: PluginWorkspacePanel
 
   // `editing.profile` is the profile being edited; null means a new project profile.
   const [editing, setEditing] = useState<{ profile: RosterProfile | null; key: number } | null>(null);
+  // `editingEnsemble.ensemble` null means a new ensemble.
+  const [editingEnsemble, setEditingEnsemble] = useState<{ ensemble: RosterEnsemble | null; key: number } | null>(null);
   const [rule, setRule] = useState("");
   const ruleInput = useRef<SettingsInputHandle>(null);
 
@@ -87,6 +110,7 @@ export function RosterPanel({ theme, layout, workspaceId }: PluginWorkspacePanel
   const globalProfiles = data?.profiles.filter((p) => p.scope !== "project") ?? [];
   const projectProfiles = data?.profiles.filter((p) => p.scope === "project") ?? [];
   const edit = (profile: RosterProfile | null) => setEditing({ profile, key: Date.now() });
+  const editEnsemble = (ensemble: RosterEnsemble | null) => setEditingEnsemble({ ensemble, key: Date.now() });
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
@@ -138,6 +162,27 @@ export function RosterPanel({ theme, layout, workspaceId }: PluginWorkspacePanel
             </SettingsCard>
           </SettingsSection>
 
+          <SettingsSection title={t("ensembles.title")}>
+            <Text style={styles.muted}>{t("ensembles.description", { file: data.ensemblesFile })}</Text>
+            <SettingsCard>
+              {data.ensembles.map((ensemble) => (
+                <SettingsAction
+                  key={ensemble.name}
+                  label={ensemble.name}
+                  hint={ensembleSummary(t, ensemble)}
+                  actionLabel={t("action.edit")}
+                  onPress={() => editEnsemble(ensemble)}
+                />
+              ))}
+              <SettingsAction
+                label={t("ensembles.add")}
+                hint={data.ensembles.length === 0 ? `${t("ensembles.empty")} · ${t("ensembles.addHint")}` : t("ensembles.addHint")}
+                actionLabel={t("action.add")}
+                onPress={() => editEnsemble(null)}
+              />
+            </SettingsCard>
+          </SettingsSection>
+
           {data.warnings.length > 0 ? (
             <SettingsSection title={t("warnings.title")}>
               <SettingsCard>
@@ -166,6 +211,16 @@ export function RosterPanel({ theme, layout, workspaceId }: PluginWorkspacePanel
 
       {editing ? (
         <ProfileEditor key={editing.key} open onClose={() => setEditing(null)} cwd={cwd} profile={editing.profile} theme={theme} />
+      ) : null}
+      {editingEnsemble && data ? (
+        <EnsembleEditor
+          key={editingEnsemble.key}
+          open
+          onClose={() => setEditingEnsemble(null)}
+          cwd={cwd}
+          ensemble={editingEnsemble.ensemble}
+          theme={theme}
+        />
       ) : null}
     </ScrollView>
   );

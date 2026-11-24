@@ -8,6 +8,7 @@ const DELEGATION_POLICY = [
   "Agent roster (paseo-roster plugin):",
   "- Do the work yourself unless the user asks you to hand it to another agent or a project workflow rule says to.",
   "- Before handing work over, call roster_list, then start the agent with the provider and settings roster_get returns.",
+  "- When the user asks to send one request to several models at once and compare or combine the results (an ensemble), use roster_ensemble_run; the results come back to you as a message.",
   "- When the user states a standing rule about which agent does a kind of work, or how delegated work is done (\"from now on, …\"), record it with roster_workflow_add, not in your own memory or notes: rules there reach every agent in this project, whatever harness it runs on. Then apply it to the current request if it fits.",
 ].join("\n");
 

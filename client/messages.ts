@@ -3,7 +3,7 @@ import en from "./locales/en.json";
 import ja from "./locales/ja.json";
 import ko from "./locales/ko.json";
 import zhCN from "./locales/zh-CN.json";
-import type { ProblemData, RosterWarningData } from "../shared/rpc";
+import type { EnsembleProblemData, ProblemData, RosterWarningData } from "../shared/rpc";
 
 export const messages = defineTranslations({ resources: { en, ko, ja, "zh-CN": zhCN } });
 
@@ -42,5 +42,19 @@ export function wordProblem(t: T, problem: ProblemData): string {
     provider: problem.provider ?? "",
     model: problem.model ?? "",
     options: list(problem.options),
+  });
+}
+
+const ENSEMBLE_PROBLEM_KEYS: Record<EnsembleProblemData["code"], string> = {
+  "bad-member": "ensembleProblem.badMember",
+  "too-few-members": "ensembleProblem.tooFewMembers",
+  "bad-mode": "ensembleProblem.badMode",
+  "bad-synthesizer": "ensembleProblem.badSynthesizer",
+};
+
+export function wordEnsembleProblem(t: T, problem: EnsembleProblemData): string {
+  return t(ENSEMBLE_PROBLEM_KEYS[problem.code], {
+    n: (problem.index ?? 0) + 1,
+    mode: problem.mode ?? "",
   });
 }

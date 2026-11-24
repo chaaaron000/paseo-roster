@@ -118,5 +118,90 @@
     "rewritten": "The file was rewritten, and its comments were lost.",
     "movedToGlobal": "Moved \"{{name}}\" to the global profiles.",
     "movedToProject": "Moved \"{{name}}\" into this project."
+  },
+  "ensembles": {
+    "title": "Ensembles",
+    "description": "Groups of agents, each with its own harness and model, that get one request at once so their answers can be compared or combined ({{file}}). Ask an agent to run one.",
+    "empty": "No ensembles yet",
+    "add": "New ensemble",
+    "addHint": "Two or more members, mixing harnesses and models",
+    "noMembers": "no members",
+    "synthBy": "synthesis by {{name}}",
+    "synthSelf": "synthesis by the agent that runs it",
+    "cannotRun": "cannot run: {{reason}}"
+  },
+  "mode": {
+    "compare": "Compare",
+    "harvest": "Harvest",
+    "synthesize": "Synthesize",
+    "council": "Council"
+  },
+  "modeHint": {
+    "compare": "The drafts sit side by side; nothing is merged.",
+    "harvest": "A table of which draft handles each aspect best; nothing is merged.",
+    "synthesize": "One result that combines the strongest parts of the drafts.",
+    "council": "Members review and rank all drafts with names hidden, then the synthesis weighs the reviews."
+  },
+  "ensembleEditor": {
+    "titleEdit": "Ensemble {{name}}",
+    "titleNew": "New ensemble",
+    "hint": "Saved in this project's .paseo/roster/ensembles.toml. Each member is its own harness and model, separate from the agent profiles, and every member gets the same request.",
+    "section": "Ensemble",
+    "name": "Name",
+    "namePlaceholder": "design",
+    "mode": "Mode",
+    "synthesizer": "Synthesis by",
+    "synthSelf": "The agent that starts the run",
+    "noSynthesis": "Compare has no synthesis step.",
+    "member": "Member {{n}}",
+    "label": "Display name",
+    "lens": "Lens",
+    "lensPlaceholder": "Optional angle for this member only, e.g. bold and unconventional",
+    "removeMember": "Remove member {{n}}",
+    "removeAction": "Remove",
+    "addMember": "Add a member",
+    "addMemberHint": "Another harness or model, or the same one with another lens",
+    "notesPlaceholder": "What this ensemble is for",
+    "delete": "Delete this ensemble",
+    "deleteHint": "Past runs stay in .paseo/roster/runs.",
+    "confirmDelete": "Delete \"{{name}}\"?",
+    "modeHint": "Members write their result to a file. A mode that asks before writing needs your approval while the run goes on.",
+    "synthCustom": "Choose a harness and model",
+    "permissionMode": "Permission mode",
+    "findModel": "Find a model",
+    "findModelHint": "{{count}} models; the list shows the first {{shown}} that match.",
+    "findModelPlaceholder": "e.g. gemini-4 or opus",
+    "noHarness": "No harness yet",
+    "expandToEdit": "Open to choose a harness and model",
+    "summaryPermission": "permission {{value}}",
+    "summaryLens": "lens: {{value}}",
+    "collapse": "Fold",
+    "expand": "Open",
+    "collapseAll": "Fold all members",
+    "expandAll": "Open all members",
+    "edit": "Edit",
+    "modeTooltipIdle": "Point at a mode to see how it works."
+  },
+  "ensembleProblem": {
+    "emptyName": "Enter an ensemble name.",
+    "badMember": "Member {{n}} is not a profile name.",
+    "tooFewMembers": "An ensemble needs at least two members.",
+    "badMode": "Unknown mode \"{{mode}}\".",
+    "badSynthesizer": "The synthesizer needs a harness.",
+    "noProvider": "Choose a harness for every member, or remove the members without one.",
+    "noSynthProvider": "Choose a harness for the synthesizer.",
+    "inMember": "Member {{n}}: {{problem}}",
+    "inSynthesizer": "Synthesizer: {{problem}}"
+  },
+  "ensembleResult": {
+    "created": "Created the ensemble \"{{name}}\".",
+    "updated": "Saved the ensemble \"{{name}}\".",
+    "removed": "Deleted the ensemble \"{{name}}\"."
+  },
+  "modeDetail": {
+    "compare": "1. Each member gets its own agent and the same request, and writes result.md in its own folder.\n2. When all are done, the agent that started the run gets the result paths and tells you in a few lines how the drafts differ.\nNothing is merged and no synthesizer runs. Agents: one per member.",
+    "harvest": "1. Each member writes a draft of the same request.\n2. The synthesizer reads every draft and makes a table: for each aspect that matters for the request (for UI work: layout, visual style, copy, empty and error states), which draft does it best, why, and where to look.\n3. It also lists good ideas only one draft has.\nThe drafts are not merged. Result: synthesis.md. Without a synthesizer, the agent that started the run does this step.",
+    "synthesize": "1. Each member writes a draft of the same request.\n2. The synthesizer combines the strongest parts into one result in a single coherent style; where drafts conflict, it picks one and says why.\n3. It ends with Sources: which idea came from which draft.\nResult: synthesis.md, other files in synthesis/. Without a synthesizer, the agent that started the run does this step.",
+    "council": "1. Each member writes a draft of the same request.\n2. The drafts are copied with names hidden, in shuffled order, as Draft A, B, C…\n3. Each member reviews every draft, its own included, by the same standard, and ranks them.\n4. The synthesizer reads the reviews first, weighs criticism several reviewers share most, and combines the drafts into one result, with Sources and the overall ranking.\nAbout twice the agent turns. With fewer than two drafts the reviews are skipped."
   }
 }

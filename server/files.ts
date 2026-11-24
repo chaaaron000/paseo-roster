@@ -1,5 +1,6 @@
 /**
- * Project files: `<root>/.paseo/roster/profiles.toml` and `WORKFLOW.md`.
+ * Project files: `<root>/.paseo/roster/profiles.toml`, `ensembles.toml`,
+ * `WORKFLOW.md`, and ensemble runs under `runs/` (kept out of git).
  *
  * The root is the nearest folder, walking up from the agent's cwd, that holds
  * `.paseo/roster`, else the nearest one holding `.git` (a folder, or a file in
@@ -9,12 +10,26 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "smol-toml";
+import { ENSEMBLE_FIELDS, type EnsembleEntry } from "./ensemble.ts";
 import type { ProjectEntry } from "./roster.ts";
-import { rewriteProfiles } from "./toml-edit.ts";
+import { rewriteProfiles, rewriteTables, type NamedEntry, type TableSpec } from "./toml-edit.ts";
 
 export const ROSTER_DIR = path.join(".paseo", "roster");
 export const PROFILES_FILE = "profiles.toml";
 export const WORKFLOW_FILE = "WORKFLOW.md";
+export const ENSEMBLES_FILE = "ensembles.toml";
+export const RUNS_DIR = "runs";
+
+export const ENSEMBLES_SPEC: TableSpec = {
+  key: "ensembles",
+  fields: ENSEMBLE_FIELDS,
+  header: [
+    "# paseo-roster: this project's ensembles. Each sends one request to several agents at once.",
+    "# A member is { provider (the harness), model, modeId, thinkingOptionId, lens, label }; lens is an",
+    "# angle for that member only. mode: compare, harvest, synthesize or council. synthesizer: a table",
+    "# like a member's; left out, the agent that starts the run does the synthesis.",
+  ].join("\n"),
+};
 
 const WORKFLOW_HEADER = [
   "# Workflow",
@@ -41,6 +56,14 @@ export function profilesPath(root: string): string {
   return path.join(root, ROSTER_DIR, PROFILES_FILE);
 }
 
+export function ensemblesPath(root: string): string {
+  return path.join(root, ROSTER_DIR, ENSEMBLES_FILE);
+}
+
+export function runsPath(root: string): string {
+  return path.join(root, ROSTER_DIR, RUNS_DIR);
+}
+
 export function workflowPath(root: string): string {
   return path.join(root, ROSTER_DIR, WORKFLOW_FILE);
 }
@@ -54,15 +77,14 @@ async function readIfExists(file: string): Promise<string | null> {
   }
 }
 
-async function writeAtomically(file: string, text: string): Promise<void> {
+export async function writeAtomically(file: string, text: string): Promise<void> {
   await mkdir(path.dirname(file), { recursive: true });
   const temp = `${file}.${process.pid}.tmp`;
   await writeFile(temp, text, "utf8");
   await rename(temp, file);
 }
 
-export async function readProjectEntries(root: string): Promise<ProjectEntry[]> {
-  const file = profilesPath(root);
+async function readTables(file: string, key: string): Promise<NamedEntry[]> {
   const text = await readIfExists(file);
   if (text === null || text.trim() === "") return [];
   let doc: Record<string, unknown>;
@@ -71,15 +93,42 @@ export async function readProjectEntries(root: string): Promise<ProjectEntry[]> 
   } catch (error) {
     throw new Error(`${file} is not valid TOML: ${(error as Error).message}`);
   }
-  const profiles = doc.profiles;
-  if (profiles === undefined) return [];
-  if (!Array.isArray(profiles)) throw new Error(`${file}: "profiles" must be an array of tables ([[profiles]]).`);
-  return profiles.map((entry, i) => {
+  const tables = doc[key];
+  if (tables === undefined) return [];
+  if (!Array.isArray(tables)) throw new Error(`${file}: "${key}" must be an array of tables ([[${key}]]).`);
+  return tables.map((entry, i) => {
     if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
-      throw new Error(`${file}: profiles[${i}] is not a table.`);
+      throw new Error(`${file}: ${key}[${i}] is not a table.`);
     }
-    return entry as ProjectEntry;
+    return entry as NamedEntry;
   });
+}
+
+export async function readProjectEntries(root: string): Promise<ProjectEntry[]> {
+  return (await readTables(profilesPath(root), "profiles")) as ProjectEntry[];
+}
+
+export async function readEnsembleEntries(root: string): Promise<EnsembleEntry[]> {
+  return (await readTables(ensemblesPath(root), ENSEMBLES_SPEC.key)) as EnsembleEntry[];
+}
+
+/** Save the ensembles, editing only the blocks that changed, like `writeProjectEntries`. */
+export async function writeEnsembleEntries(root: string, entries: EnsembleEntry[]): Promise<{ file: string; preserved: boolean }> {
+  const file = ensemblesPath(root);
+  const { text, preserved } = rewriteTables(await readIfExists(file), entries, ENSEMBLES_SPEC);
+  await writeAtomically(file, text);
+  return { file, preserved };
+}
+
+/** Create the runs folder with a .gitignore that keeps every run out of git. */
+export async function ensureRunsDir(root: string): Promise<string> {
+  const dir = runsPath(root);
+  await mkdir(dir, { recursive: true });
+  const ignore = path.join(dir, ".gitignore");
+  if ((await readIfExists(ignore)) === null) {
+    await writeFile(ignore, "# Ensemble runs are working files; paseo-roster keeps them out of git.\n*\n", "utf8");
+  }
+  return dir;
 }
 
 /**

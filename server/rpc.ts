@@ -6,9 +6,12 @@ import {
   loadRoster,
   moveToGlobal,
   moveToProject,
+  removeEnsemble as removeEnsembleRpc,
   removeRosterProfile,
+  setEnsemble as setEnsembleRpc,
   setRosterProfile,
 } from "../shared/rpc.ts";
+import { ensembleViews, removeEnsemble as deleteEnsemble, setEnsemble as saveEnsemble } from "./ensemble-service.ts";
 import { findProjectRoot } from "./files.ts";
 import {
   addRule,
@@ -27,15 +30,34 @@ function plain<T>(value: unknown): T {
 
 export function registerRpcs(server: PluginServerContext): void {
   server.handle(loadRoster, async ({ cwd }, { paseo }) => {
-    const roster = await readRoster(paseo, cwd);
+    const [roster, ensembles] = await Promise.all([readRoster(paseo, cwd), ensembleViews(cwd)]);
     return plain<RpcOutput<typeof loadRoster>>({
       root: roster.root,
       profilesFile: roster.profilesFile,
       workflowFile: roster.workflowFile,
+      ensemblesFile: ensembles.file,
       profiles: roster.profiles,
       warnings: roster.warnings,
       workflow: roster.workflow,
+      ensembles: ensembles.ensembles,
     });
+  });
+
+  server.handle(setEnsembleRpc, async ({ cwd, name, set, unset, force }, { paseo }) => {
+    const outcome = await saveEnsemble(paseo, cwd, name, set, unset, force ?? false);
+    return plain<RpcOutput<typeof setEnsembleRpc>>({
+      ok: outcome.ok,
+      error: outcome.error,
+      problems: outcome.problems,
+      setupProblems: outcome.setupProblems,
+      created: outcome.created,
+      preserved: outcome.preserved,
+    });
+  });
+
+  server.handle(removeEnsembleRpc, async ({ cwd, name }) => {
+    const { removed, preserved } = await deleteEnsemble(cwd, name);
+    return { removed, preserved };
   });
 
   server.handle(loadCatalog, async ({ cwd, provider }, { paseo }) => {

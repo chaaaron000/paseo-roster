@@ -1,5 +1,5 @@
 /**
- * Write `[[profiles]]` entries into an existing TOML document while keeping
+ * Write `[[profiles]]` (or another array of tables, such as `[[ensembles]]`) entries into an existing TOML document while keeping
  * everything else as the user wrote it: comments, blank lines, other tables,
  * unchanged blocks, and line endings.
  *
@@ -11,7 +11,20 @@
  * rewritten from scratch instead (`preserved: false`).
  */
 import { parse, stringify } from "smol-toml";
-import { nameKey, PROFILE_FIELDS, sameValue, type ProjectEntry } from "./roster.ts";
+import { nameKey, PROFILE_FIELDS, sameValue } from "./roster.ts";
+
+/** One named table of an array of tables. Unknown keys are kept. */
+export interface NamedEntry {
+  name: string;
+  [key: string]: unknown;
+}
+
+/** Which array of tables to edit, the order its keys are written in, and the header of a new file. */
+export interface TableSpec {
+  key: string;
+  fields: readonly string[];
+  header: string;
+}
 
 export const PROFILES_HEADER = [
   "# paseo-roster: this project's agent profiles.",
@@ -20,8 +33,17 @@ export const PROFILES_HEADER = [
   "# thinkingOptionId, featureValues, options, notes.",
 ].join("\n");
 
-const BLOCK_HEADER = /^\s*\[\[\s*profiles\s*\]\]\s*(#.*)?$/;
-const SUB_HEADER = /^\s*\[\[?\s*profiles\s*\./;
+export const PROFILES_SPEC: TableSpec = { key: "profiles", fields: PROFILE_FIELDS, header: PROFILES_HEADER };
+
+/** `key` is a bare TOML key: letters, digits, `_` and `-` only. */
+function blockHeader(key: string): RegExp {
+  return new RegExp(`^\\s*\\[\\[\\s*${key}\\s*\\]\\]\\s*(#.*)?$`);
+}
+
+function subHeader(key: string): RegExp {
+  return new RegExp(`^\\s*\\[\\[?\\s*${key}\\s*\\.`);
+}
+
 const ANY_HEADER = /^\s*\[/;
 const COMMENT = /^\s*#/;
 const BLANK = /^\s*$/;
@@ -56,18 +78,30 @@ export function formatValue(value: Value): string {
   throw new Error(`cannot write ${String(value)} to TOML`);
 }
 
-function orderedKeys(entry: ProjectEntry): string[] {
-  const fields: string[] = ["name", ...PROFILE_FIELDS];
+function orderedKeys(entry: NamedEntry, spec: TableSpec): string[] {
+  const fields: string[] = ["name", ...spec.fields];
   const rest = Object.keys(entry).filter((k) => !fields.includes(k));
   return [...fields, ...rest].filter((k) => entry[k] !== undefined && entry[k] !== null);
 }
 
+function isTable(value: Value): boolean {
+  return typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof Date);
+}
+
+/**
+ * `key = value`. An array holding several tables, such as an ensemble's members,
+ * is written one item per line so the file stays readable; the result then
+ * spans several lines, joined with "\n".
+ */
 function keyLine(indent: string, key: string, value: Value): string {
+  if (Array.isArray(value) && value.length > 1 && value.some(isTable)) {
+    return [`${indent}${formatKey(key)} = [`, ...value.map((v) => `${indent}  ${formatValue(v)},`), `${indent}]`].join("\n");
+  }
   return `${indent}${formatKey(key)} = ${formatValue(value)}`;
 }
 
-export function formatBlock(entry: ProjectEntry): string[] {
-  return ["[[profiles]]", ...orderedKeys(entry).map((k) => keyLine("", k, entry[k]))];
+export function formatBlock(entry: NamedEntry, spec: TableSpec = PROFILES_SPEC): string[] {
+  return [`[[${spec.key}]]`, ...orderedKeys(entry, spec).flatMap((k) => keyLine("", k, entry[k]).split("\n"))];
 }
 
 interface Block {
@@ -76,7 +110,9 @@ interface Block {
   end: number; // exclusive
 }
 
-function findBlocks(lines: string[]): Block[] {
+function findBlocks(lines: string[], key: string): Block[] {
+  const BLOCK_HEADER = blockHeader(key);
+  const SUB_HEADER = subHeader(key);
   const blocks: Block[] = [];
   let i = 0;
   while (i < lines.length) {
@@ -128,7 +164,7 @@ export function trailingComment(line: string): string {
 }
 
 /** Edit one block's lines in place, or return null when it must be regenerated. */
-function editLines(blockLines: string[], before: ProjectEntry, after: ProjectEntry): string[] | null {
+function editLines(blockLines: string[], before: NamedEntry, after: NamedEntry): string[] | null {
   const keyAt = new Map<string, number>();
   let indent = "";
   for (let i = 1; i < blockLines.length; i++) {
@@ -163,53 +199,58 @@ function editLines(blockLines: string[], before: ProjectEntry, after: ProjectEnt
   return out.filter((l): l is string => l !== null);
 }
 
-function regenerate(blockLines: string[], headerOffset: number, entry: ProjectEntry): string[] {
+function regenerate(blockLines: string[], headerOffset: number, entry: NamedEntry, spec: TableSpec): string[] {
   let lastContent = blockLines.length - 1;
   while (lastContent > headerOffset && BLANK.test(blockLines[lastContent])) lastContent--;
-  return [...blockLines.slice(0, headerOffset), ...formatBlock(entry), ...blockLines.slice(lastContent + 1)];
+  return [...blockLines.slice(0, headerOffset), ...formatBlock(entry, spec), ...blockLines.slice(lastContent + 1)];
 }
 
-function freshText(doc: Record<string, Value>, entries: ProjectEntry[], eol: string): string {
-  const { profiles: _ignored, ...rest } = doc;
-  const parts = [PROFILES_HEADER, ""];
+function freshText(doc: Record<string, Value>, entries: NamedEntry[], eol: string, spec: TableSpec): string {
+  const { [spec.key]: _ignored, ...rest } = doc;
+  const parts = [spec.header, ""];
   const other = Object.keys(rest).length > 0 ? stringify(rest).trimEnd() : "";
   if (other) parts.push(other, "");
-  for (const entry of entries) parts.push(...formatBlock(entry), "");
+  for (const entry of entries) parts.push(...formatBlock(entry, spec), "");
   return parts.join("\n").replace(/\n+$/, "\n").replace(/\n/g, eol);
 }
 
-function matches(text: string, doc: Record<string, Value>, entries: ProjectEntry[]): boolean {
+function matches(text: string, doc: Record<string, Value>, entries: NamedEntry[], key: string): boolean {
   let next: Record<string, Value>;
   try {
     next = parse(text) as Record<string, Value>;
   } catch {
     return false;
   }
-  const { profiles: wanted, ...rest } = { ...doc, profiles: entries };
-  const { profiles: got = [], ...gotRest } = next;
+  const { [key]: wanted, ...rest } = { ...doc, [key]: entries };
+  const { [key]: got = [], ...gotRest } = next;
   return sameValue(plain(got), plain(wanted)) && sameValue(plain(gotRest), plain(rest));
 }
 
-export function rewriteProfiles(text: string | null, entries: ProjectEntry[]): { text: string; preserved: boolean } {
+export function rewriteProfiles(text: string | null, entries: NamedEntry[]): { text: string; preserved: boolean } {
+  return rewriteTables(text, entries, PROFILES_SPEC);
+}
+
+export function rewriteTables(text: string | null, entries: NamedEntry[], spec: TableSpec): { text: string; preserved: boolean } {
   const eol = text?.includes("\r\n") ? "\r\n" : "\n";
-  if (text === null || text.trim() === "") return { text: freshText({}, entries, eol), preserved: true };
+  if (text === null || text.trim() === "") return { text: freshText({}, entries, eol, spec), preserved: true };
 
   const doc = parse(text) as Record<string, Value>;
-  const current = (Array.isArray(doc.profiles) ? doc.profiles : []) as ProjectEntry[];
+  const tables = doc[spec.key];
+  const current = (Array.isArray(tables) ? tables : []) as NamedEntry[];
   const lines = text.split(/\r?\n/);
   const hadFinalEol = text.endsWith("\n");
   if (hadFinalEol) lines.pop();
-  const blocks = findBlocks(lines);
+  const blocks = findBlocks(lines, spec.key);
 
-  const fallback = () => ({ text: freshText(doc, entries, eol), preserved: false });
+  const fallback = () => ({ text: freshText(doc, entries, eol, spec), preserved: false });
   if (blocks.length !== current.length) return fallback();
   for (let b = 0; b < blocks.length; b++) {
     const own = lines.slice(blocks[b].header, blocks[b].end).join("\n");
-    const parsed = parseLine(own) as { profiles?: unknown[] } | null;
-    if (!parsed?.profiles || parsed.profiles.length !== 1 || !sameValue(plain(parsed.profiles[0]), plain(current[b]))) return fallback();
+    const parsed = parseLine(own)?.[spec.key];
+    if (!Array.isArray(parsed) || parsed.length !== 1 || !sameValue(plain(parsed[0]), plain(current[b]))) return fallback();
   }
 
-  const targets = new Map<string, ProjectEntry>();
+  const targets = new Map<string, NamedEntry>();
   for (const entry of entries) targets.set(nameKey(String(entry.name)), entry);
   const used = new Set<string>();
 
@@ -231,7 +272,7 @@ export function rewriteProfiles(text: string | null, entries: ProjectEntry[]): {
     }
     const headerOffset = block.header - block.start;
     const edited = editLines(blockLines.slice(headerOffset), before, after);
-    out.push(...(edited ? [...blockLines.slice(0, headerOffset), ...edited] : regenerate(blockLines, headerOffset, after)));
+    out.push(...(edited ? [...blockLines.slice(0, headerOffset), ...edited] : regenerate(blockLines, headerOffset, after, spec)));
   }
   out.push(...lines.slice(cursor));
 
@@ -241,10 +282,11 @@ export function rewriteProfiles(text: string | null, entries: ProjectEntry[]): {
     used.add(key);
     while (out.length > 0 && BLANK.test(out[out.length - 1])) out.pop();
     if (out.length > 0) out.push("");
-    out.push(...formatBlock(entry));
+    out.push(...formatBlock(entry, spec));
   }
   while (out.length > 0 && BLANK.test(out[out.length - 1])) out.pop();
 
-  const result = out.join(eol) + (out.length > 0 || hadFinalEol ? eol : "");
-  return matches(result, doc, entries) ? { text: result, preserved: true } : fallback();
+  // An edited line may span several lines (see keyLine); give them the file's line ending.
+  const result = out.join(eol).replace(/\r?\n/g, eol) + (out.length > 0 || hadFinalEol ? eol : "");
+  return matches(result, doc, entries, spec.key) ? { text: result, preserved: true } : fallback();
 }
