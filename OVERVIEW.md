@@ -57,3 +57,7 @@ The tools are attached to every agent that is not a background helper.
 ## What it reads and writes
 
 Roster reads the host's agent profiles and provider catalog through the daemon, and writes only inside `.paseo/roster/` of the project. Ensemble members are told to write only in their own run folder. Edits to `profiles.toml` and `ensembles.toml` change only the lines of the entry being edited, so your comments and layout stay. A file laid out in a way Roster cannot edit line by line, such as profiles written as an inline array, is rewritten in full, and the tool or panel says so.
+
+## Setup
+
+The daemon needs npm on its command path. When Roster is installed from Git or the registry, Paseo runs the build step in `paseo-plugin.json`, `npm ci --omit=dev --ignore-scripts`, to fetch its one runtime dependency, `smol-toml`, at the version pinned in the committed lockfile.
