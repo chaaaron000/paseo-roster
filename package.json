@@ -11,7 +11,8 @@
     "index.client.tsx",
     "server/",
     "client/",
-    "shared/"
+    "shared/",
+    "assets/"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
