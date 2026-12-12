@@ -6,6 +6,11 @@
     "loading": "Loading profiles…",
     "loadError": "Could not load the roster"
   },
+  "screen": {
+    "project": "Project",
+    "pick": "Edit the roster of",
+    "noProject": "No project on this host yet. Open a folder in Paseo first."
+  },
   "global": {
     "title": "Global profiles",
     "description": "The host's agent profiles (Settings → Agents). Changes made here apply to this project only.",

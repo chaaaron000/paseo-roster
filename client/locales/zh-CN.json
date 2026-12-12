@@ -6,6 +6,11 @@
     "loading": "正在加载配置…",
     "loadError": "无法加载名册"
   },
+  "screen": {
+    "project": "项目",
+    "pick": "要编辑的项目",
+    "noProject": "此主机上还没有项目。请先在 Paseo 中打开一个文件夹。"
+  },
   "global": {
     "title": "全局配置",
     "description": "主机的智能体配置（设置 → 智能体）。在此所做的更改只应用于本项目。",

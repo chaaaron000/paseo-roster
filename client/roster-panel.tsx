@@ -1,4 +1,4 @@
-import { useRpc, useTranslation, useWorkspace, type PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
+import { useRpc, useTranslation, useWorkspace, type PluginHostProps, type PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
 import {
   Markdown,
   ScrollView,
@@ -10,8 +10,8 @@ import {
   useToast,
   type SettingsInputHandle,
 } from "@getpaseo/plugin/client/ui";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { addWorkflowRule, loadRoster, type AgentSetupData, type RosterEnsemble, type RosterProfile } from "../shared/rpc";
 import { EnsembleEditor } from "./ensemble-editor";
@@ -55,9 +55,22 @@ function ensembleSummary(t: T, ensemble: RosterEnsemble): string {
 }
 
 export function RosterPanel({ theme, layout, workspaceId }: PluginWorkspacePanelProps) {
+  const cwd = useWorkspace(workspaceId, (workspace) => workspace.directory);
+  return <RosterView theme={theme} layout={layout} cwd={cwd} />;
+}
+
+/**
+ * The roster of the project at `cwd`: profiles, ensembles and workflow rules, with their editors.
+ * Shown in a workspace panel and in the sidebar screen, which puts its project picker in `header`.
+ */
+export function RosterView({
+  theme,
+  layout,
+  cwd,
+  header,
+}: Pick<PluginHostProps, "theme" | "layout"> & { cwd: string | null | undefined; header?: ReactNode }) {
   const { t: typedT } = useTranslation(messages);
   const t = typedT as unknown as T;
-  const cwd = useWorkspace(workspaceId, (workspace) => workspace.directory);
   const load = useRpc(loadRoster);
   const addRule = useRpc(addWorkflowRule);
   const queryClient = useQueryClient();
@@ -66,6 +79,8 @@ export function RosterPanel({ theme, layout, workspaceId }: PluginWorkspacePanel
     queryKey: ["roster", cwd],
     queryFn: () => load({ cwd: cwd! }),
     enabled: Boolean(cwd),
+    // Keep showing the last project's roster while another loads, so the page does not jump.
+    placeholderData: keepPreviousData,
   });
 
   // `editing.profile` is the profile being edited; null means a new project profile.
@@ -101,7 +116,8 @@ export function RosterPanel({ theme, layout, workspaceId }: PluginWorkspacePanel
   if (!cwd) {
     return (
       <View style={[styles.scroll, styles.content]}>
-        <Text style={styles.muted}>{t("panel.unavailable")}</Text>
+        {header}
+        <Text style={styles.muted}>{t(header ? "screen.noProject" : "panel.unavailable")}</Text>
       </View>
     );
   }
@@ -114,6 +130,7 @@ export function RosterPanel({ theme, layout, workspaceId }: PluginWorkspacePanel
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      {data ? null : header}
       {roster.isPending ? <Text style={styles.muted}>{t("panel.loading")}</Text> : null}
       {roster.error ? (
         <SettingsCard>
@@ -140,6 +157,8 @@ export function RosterPanel({ theme, layout, workspaceId }: PluginWorkspacePanel
               )}
             </SettingsCard>
           </SettingsSection>
+
+          {header}
 
           <SettingsSection title={t("project.title")}>
             <Text style={styles.muted}>{t("project.description", { file: data.profilesFile })}</Text>

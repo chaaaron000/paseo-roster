@@ -1,6 +1,7 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { messages } from "./client/messages";
 import { RosterPanel } from "./client/roster-panel";
+import { ROSTER_SCREEN, RosterScreen, RosterSidebarItem } from "./client/roster-screen";
 
 export default function contribute(client: PluginClientContext) {
   client.addWorkspacePanel({
@@ -9,6 +10,9 @@ export default function contribute(client: PluginClientContext) {
     icon: "Users",
     Component: RosterPanel,
   });
+  // The same roster as a full screen, one press away in the sidebar, for any project on the host.
+  client.addScreen({ id: ROSTER_SCREEN, title: messages.message("panel.title"), Component: RosterScreen });
+  client.addSidebarHeaderItem({ id: "roster", title: messages.message("panel.title"), Component: RosterSidebarItem });
   client.addCommandCenterItem({
     id: "open-roster",
     title: messages.message("panel.open"),
