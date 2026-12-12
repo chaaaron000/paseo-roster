@@ -18,7 +18,8 @@ import {
   synthesisBrief,
   type MemberConfig,
 } from "../server/ensemble.ts";
-import { drive, readRun, resume, startRun, type AgentPort, type RunState, type WaitResult } from "../server/ensemble-run.ts";
+import { drive, isInterruption, readRun, resume, startRun, type AgentPort, type RunState, type WaitResult } from "../server/ensemble-run.ts";
+import { resumeStoppedRuns } from "../server/ensemble-service.ts";
 import { ensemblesPath, ensureRunsDir, readEnsembleEntries, writeEnsembleEntries } from "../server/files.ts";
 
 const opus: MemberConfig = { provider: "claude", model: "claude-opus-5-5" };
@@ -284,6 +285,40 @@ describe("ensemble runs", async () => {
     assert.equal(created.length, 2, "no member is started twice");
     assert.equal(notes.length, 2);
     assert.equal(resume(port, await readRun(state.dir), timing), false);
+  });
+
+  it("a lost daemon connection leaves the run as it was, and a member's next turn picks it up", async () => {
+    const { port, created, notes } = fakePort();
+    const lost = Object.assign(new Error("Daemon client closed"), { code: "DAEMON_CONNECTION_LOST" });
+    const cut: AgentPort = {
+      ...port,
+      async wait() {
+        throw lost;
+      },
+    };
+    const run = input({});
+    const state = await startRun(cut, run, timing);
+    await drive(cut, state, timing);
+    const saved = await readRun(state.dir);
+    assert.equal(saved.phase, "drafting");
+    assert.deepEqual(saved.members.map((m) => m.status), ["running", "running"]);
+    assert.equal(saved.error, undefined);
+    assert.equal(notes.length, 0);
+
+    // Only the runs the finishing agent belongs to.
+    assert.deepEqual(await resumeStoppedRuns(undefined as never, run.root, "someone-else", port), []);
+    assert.deepEqual(await resumeStoppedRuns(undefined as never, run.root, saved.members[1].agentId, port), [saved.id]);
+    await drive(port, await readRun(state.dir), timing);
+    const done = await readRun(state.dir);
+    assert.equal(done.phase, "done");
+    assert.equal(created.length, 2, "no member is started twice");
+    assert.equal(notes.length, 1);
+  });
+
+  it("tells a lost connection from an agent's own error", () => {
+    assert.equal(isInterruption(Object.assign(new Error("x"), { name: "DaemonConnectionError" })), true);
+    assert.equal(isInterruption(new Error("Transport not connected")), true);
+    assert.equal(isInterruption(new Error("quota exceeded")), false);
   });
 });
 

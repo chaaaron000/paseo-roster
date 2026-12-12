@@ -5,7 +5,8 @@
  *
  * The run's state lives in `<runs>/<id>/run.json` and is saved after every step,
  * so a run the plugin lost track of (a daemon restart, a plugin reload) carries
- * on from where it was when `roster_ensemble_status` looks at it.
+ * on from where it was: when one of its agents finishes a turn, when an agent
+ * opens in its project, or when `roster_ensemble_status` looks at it.
  */
 import { existsSync } from "node:fs";
 import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
@@ -228,6 +229,25 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Set when the plugin stops: a wait that breaks after this was cut off, not failed by its agent. */
+let stopping = false;
+
+/** Call from the plugin's cleanup, before its daemon connection closes. */
+export function stopRuns(): void {
+  stopping = true;
+}
+
+/** The run lost its daemon connection. Its state is left as it was, for the next process to pick up. */
+class Interrupted extends Error {}
+
+/** True when `error` means this process lost the daemon (stopping or disconnected), not that an agent failed. */
+export function isInterruption(error: unknown): boolean {
+  if (stopping) return true;
+  const e = (error ?? {}) as { code?: unknown; name?: unknown; message?: unknown };
+  if (e.code === "DAEMON_CONNECTION_LOST" || e.name === "DaemonConnectionError") return true;
+  return typeof e.message === "string" && /daemon client closed|transport not connected/i.test(e.message);
+}
+
 /**
  * Start (or pick up) one agent step: create the agent with `prompt` the first
  * time, otherwise wait for the turn it is in. Returns the turn's result.
@@ -248,6 +268,7 @@ async function agentStep(
     }
     return await settle(port, step.agentId, port.wait(step.agentId, timing.chunkMs), timing);
   } catch (error) {
+    if (isInterruption(error)) throw new Interrupted(errorText(error));
     step.status = "failed";
     step.error = errorText(error);
     await save(state);
@@ -290,6 +311,7 @@ async function review(port: AgentPort, state: RunState, member: MemberState, tim
       result = await settle(port, member.agentId!, port.wait(member.agentId!, timing.chunkMs), timing);
     }
   } catch (error) {
+    if (isInterruption(error)) throw new Interrupted(errorText(error));
     result = { status: "error", error: errorText(error), lastMessage: null };
   }
   if (result.status === "error") {
@@ -409,6 +431,10 @@ export function drive(port: AgentPort, state: RunState, timing: RunTiming = DEFA
   if (running) return running;
   const task = advance(port, state, timing)
     .catch(async (error) => {
+      if (error instanceof Interrupted) {
+        console.error(`[paseo-roster] ensemble run ${state.id} was cut off (${error.message}); it carries on when the plugin is back.`);
+        return;
+      }
       console.error(`[paseo-roster] ensemble run ${state.id} stopped:`, error);
       state.phase = "failed";
       state.error = errorText(error);

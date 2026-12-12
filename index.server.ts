@@ -1,4 +1,6 @@
 import type { PluginServerContext } from "@getpaseo/plugin/server";
+import { stopRuns } from "./server/ensemble-run.ts";
+import { resumeStoppedRuns } from "./server/ensemble-service.ts";
 import { findProjectRoot, readWorkflow, workflowPath, workflowRules } from "./server/files.ts";
 import { registerRpcs } from "./server/rpc.ts";
 import { ROSTER_TOOLS } from "./server/tools.ts";
@@ -22,9 +24,26 @@ const DELEGATE_POLICY = [
   "- Project workflow rules about which agent does a kind of work are for the agent that delegated to you. Rules about how that work is done still apply to you.",
 ].join("\n");
 
+/** Carry on ensemble runs a reload or restart cut off. Never awaited: it must not hold up the hook. */
+function resumeRuns(paseo: Parameters<typeof resumeStoppedRuns>[0], cwd: string, agentId?: string): void {
+  resumeStoppedRuns(paseo, cwd, agentId)
+    .then((ids) => {
+      if (ids.length > 0) console.log(`[paseo-roster] picked up ensemble runs ${ids.join(", ")}`);
+    })
+    .catch((error) => console.error("[paseo-roster] could not pick up ensemble runs:", error));
+}
+
 export default function contribute(server: PluginServerContext) {
   registerRpcs(server);
-  return server.addHook("agent.open.before", async ({ request }) => {
+
+  // A member finishing its turn is the moment a cut-off run needs, so look for runs it belongs to.
+  const stopTurnHook = server.addHook("agent.turn.after", async ({ agent }, { paseo }) => {
+    if (agent.parentAgentId) resumeRuns(paseo, agent.cwd, agent.id);
+  });
+
+  const stopOpenHook = server.addHook("agent.open.before", async ({ request }, { paseo }) => {
+    // Agents reopen after a reload; when they do, the project's cut-off runs carry on too.
+    if (request.purpose !== "history") resumeRuns(paseo, request.cwd);
     // Background helpers report to the agent that made them; they do not delegate.
     if (request.background || request.purpose === "history") return undefined;
 
@@ -50,4 +69,11 @@ export default function contribute(server: PluginServerContext) {
 
     return { ...request, appendSystemPrompt, tools: [...request.tools, ...ROSTER_TOOLS] };
   });
+
+  return () => {
+    // Before the daemon connection closes, so waits it breaks count as cut off, not failed.
+    stopRuns();
+    stopTurnHook();
+    stopOpenHook();
+  };
 }

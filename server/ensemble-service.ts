@@ -255,3 +255,22 @@ export async function ensembleStatus(
   }
   return { runs: [state], resumed: resume(port, state), dir };
 }
+
+/**
+ * Pick up the project's recent runs that stopped before finishing or reporting, such as after a
+ * plugin reload. With `agentId`, only the runs that agent belongs to. Returns the ids picked up.
+ */
+export async function resumeStoppedRuns(
+  paseo: PaseoApi,
+  cwd: string,
+  agentId?: string,
+  port: AgentPort = paseoAgents(paseo),
+): Promise<string[]> {
+  const runs = await listRuns(findProjectRoot(cwd));
+  const belongs = (state: RunState) =>
+    !agentId ||
+    state.leadAgentId === agentId ||
+    state.synthesizer?.agentId === agentId ||
+    state.members.some((m) => m.agentId === agentId);
+  return runs.filter((state) => belongs(state) && resume(port, state)).map((state) => state.id);
+}
