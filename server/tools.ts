@@ -27,7 +27,7 @@ function fail(message: string): AgentToolResult {
 }
 
 const LAUNCH_HINT =
-  "To start an agent with a profile, call roster_get and pass its provider and settings to create_agent unchanged.";
+  "To start an agent with a profile, call roster_get right before create_agent, every time, and pass its provider and settings unchanged. Do not reuse values from an earlier call, memory or notes: they may be out of date.";
 
 export const rosterList = defineAgentTool({
   name: "roster_list",
@@ -58,7 +58,7 @@ export const rosterGet = defineAgentTool({
   title: "Get an agent profile",
   description:
     "Return one agent profile, with this project's overrides applied, and the exact provider and settings to pass to create_agent. " +
-    "Use the values it returns rather than ones you remember: a profile can change at any time.",
+    "Call it right before every create_agent, even for a profile you looked up earlier, and use the values it returns rather than ones you remember or noted: a profile can change at any time.",
   input: z.object({ name: z.string().min(1).describe("Profile name, as roster_list shows it (case-insensitive)") }),
   async execute({ name }, { agent, paseo }) {
     const roster = await loadRoster(paseo, agent.cwd);
