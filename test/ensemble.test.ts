@@ -118,7 +118,7 @@ describe("ensemble entries", async () => {
 /** Agents that reply at once; `outcomes` changes what one agent's turns end with. */
 function fakePort(outcomes: Record<string, Partial<WaitResult> | "throw"> = {}) {
   let next = 0;
-  const created: { id: string; title: string; prompt: string; provider: string }[] = [];
+  const created: { id: string; title: string; prompt: string; provider: string; runId: string; step: string }[] = [];
   const sent: { id: string; text: string }[] = [];
   const notes: { id: string; text: string; source?: string }[] = [];
   const reply = (id: string, text: string): WaitResult => {
@@ -127,11 +127,14 @@ function fakePort(outcomes: Record<string, Partial<WaitResult> | "throw"> = {}) 
     return { status: "idle", error: null, lastMessage: `${text} from ${title}`, ...(outcome && outcome !== "throw" ? outcome : {}) };
   };
   const port: AgentPort = {
-    async create({ launch, title, prompt }) {
+    async create({ launch, title, prompt, runId, step }) {
       if (outcomes[title] === "throw") throw new Error(`cannot start ${title}`);
       const id = `agent-${++next}`;
-      created.push({ id, title, prompt, provider: launch.provider });
+      created.push({ id, title, prompt, provider: launch.provider, runId, step });
       return id;
+    },
+    async find(runId, step) {
+      return created.find((c) => c.runId === runId && c.step === step)?.id ?? null;
     },
     async run(id, text) {
       sent.push({ id, text });
@@ -285,6 +288,41 @@ describe("ensemble runs", async () => {
     assert.equal(created.length, 2, "no member is started twice");
     assert.equal(notes.length, 2);
     assert.equal(resume(port, await readRun(state.dir), timing), false);
+  });
+
+  it("a starting run is not picked up by the open hook its own members fire", async () => {
+    const { port, created } = fakePort();
+    const run = input({});
+    const picked: string[][] = [];
+    // Paseo runs agent.open.before, and with it resumeStoppedRuns, while each member is being created.
+    const hooked: AgentPort = {
+      ...port,
+      async create(options) {
+        picked.push(await resumeStoppedRuns(undefined as never, run.root, undefined, port));
+        return port.create(options);
+      },
+    };
+    const state = await startRun(hooked, run, timing);
+    await drive(port, state, timing);
+    assert.deepEqual(picked, [[], []], "the open hook leaves a starting run alone");
+    assert.equal(created.length, 2, "no member is started twice");
+    const done = await readRun(state.dir);
+    // Members start in parallel, so the ids may come in either order.
+    assert.deepEqual(done.members.map((m) => m.agentId).sort(), created.map((c) => c.id).sort());
+  });
+
+  it("takes over a member's agent that was made but never saved, instead of starting another", async () => {
+    const { port, created, notes } = fakePort();
+    const state = await startRun(port, input({}), timing);
+    await drive(port, state, timing);
+    // As if the plugin stopped after creating GPT's agent but before run.json held its id.
+    const saved: RunState = { ...(await readRun(state.dir)), phase: "drafting", notified: false };
+    saved.members = saved.members.map((m, i) => (i === 1 ? { ...m, agentId: undefined, status: "pending" } : m));
+    assert.equal(resume(port, saved, timing), true);
+    await drive(port, saved, timing);
+    assert.equal(created.length, 2, "no member is started twice");
+    assert.equal((await readRun(state.dir)).members[1].agentId, created[1].id);
+    assert.equal(notes.length, 2);
   });
 
   it("a lost daemon connection leaves the run as it was, and a member's next turn picks it up", async () => {

@@ -28,6 +28,11 @@ import type { LaunchArgs } from "./roster.ts";
 
 const PARENT_LABEL = "paseo.parent-agent-id";
 const RUN_LABEL = "paseo-roster.ensemble-run";
+/** Which step of the run an agent is for: `member:<slug>` or `synthesizer`. */
+const STEP_LABEL = "paseo-roster.ensemble-step";
+
+const memberStep = (member: { slug: string }) => `member:${member.slug}`;
+const SYNTHESIZER_STEP = "synthesizer";
 
 export type StepStatus = "pending" | "running" | "done" | "failed";
 export type RunPhase = "drafting" | "reviewing" | "synthesizing" | "done" | "failed";
@@ -77,7 +82,10 @@ export interface WaitResult {
 
 /** The few agent operations a run needs; `paseoAgents` backs them with Paseo, tests with fakes. */
 export interface AgentPort {
-  create(options: { launch: LaunchArgs; cwd: string; parent: string; title: string; prompt: string; runId: string }): Promise<string>;
+  /** `runId` and `step` go on the agent as labels, so `find` can tell it is there. */
+  create(options: { launch: LaunchArgs; cwd: string; parent: string; title: string; prompt: string; runId: string; step: string }): Promise<string>;
+  /** The agent already made for this step of the run, if any (archived ones too). */
+  find(runId: string, step: string): Promise<string | null>;
   /** Send a prompt and wait for that turn, like `waitForFinish` after it. */
   run(agentId: string, text: string, timeoutMs: number): Promise<WaitResult>;
   wait(agentId: string, timeoutMs: number): Promise<WaitResult>;
@@ -88,6 +96,7 @@ export interface AgentPort {
 type PaseoLike = {
   agents: {
     create(options: Record<string, unknown>): Promise<{ id: string }>;
+    list(options: Record<string, unknown>): Promise<{ entries: { agent: { id: string } }[] }>;
     ref(id: string): {
       run(text: string, options?: Record<string, unknown>): Promise<WaitResult>;
       waitForFinish(timeoutMs?: number): Promise<WaitResult>;
@@ -99,7 +108,7 @@ type PaseoLike = {
 export function paseoAgents(paseo: unknown): AgentPort {
   const api = paseo as PaseoLike;
   return {
-    async create({ launch, cwd, parent, title, prompt, runId: id }) {
+    async create({ launch, cwd, parent, title, prompt, runId: id, step }) {
       const config: Record<string, unknown> = { provider: launch.provider };
       if (launch.settings.modeId) config.modeId = launch.settings.modeId;
       if (launch.settings.thinkingOptionId) config.thinkingOptionId = launch.settings.thinkingOptionId;
@@ -111,9 +120,17 @@ export function paseoAgents(paseo: unknown): AgentPort {
         title,
         prompt,
         background: false,
-        labels: { [PARENT_LABEL]: parent, [RUN_LABEL]: id },
+        labels: { [PARENT_LABEL]: parent, [RUN_LABEL]: id, [STEP_LABEL]: step },
       });
       return handle.id;
+    },
+    async find(id, step) {
+      const { entries } = await api.agents.list({
+        filter: { labels: { [RUN_LABEL]: id, [STEP_LABEL]: step }, includeArchived: true },
+        sort: [{ key: "created_at", direction: "asc" }],
+        page: { limit: 1 },
+      });
+      return entries[0]?.agent.id ?? null;
     },
     run: (agentId, text, timeoutMs) => api.agents.ref(agentId).run(text, { timeoutMs }),
     wait: (agentId, timeoutMs) => api.agents.ref(agentId).waitForFinish(timeoutMs),
@@ -251,18 +268,24 @@ export function isInterruption(error: unknown): boolean {
 /**
  * Start (or pick up) one agent step: create the agent with `prompt` the first
  * time, otherwise wait for the turn it is in. Returns the turn's result.
+ *
+ * An agent made just before the plugin stopped is not in run.json yet; it is
+ * found by its labels and taken over, so the step never gets a second agent.
  */
 async function agentStep(
   port: AgentPort,
   state: RunState,
   step: { agentId?: string; status: StepStatus; launch: LaunchArgs; error?: string },
+  stepId: string,
   title: string,
   prompt: () => Promise<string>,
   timing: RunTiming,
 ): Promise<WaitResult | null> {
   try {
     if (!step.agentId) {
-      step.agentId = await port.create({ launch: step.launch, cwd: state.cwd, parent: state.leadAgentId, title, prompt: await prompt(), runId: state.id });
+      step.agentId =
+        (await port.find(state.id, stepId)) ??
+        (await port.create({ launch: step.launch, cwd: state.cwd, parent: state.leadAgentId, title, prompt: await prompt(), runId: state.id, step: stepId }));
       step.status = "running";
       await save(state);
     }
@@ -282,7 +305,7 @@ async function draft(port: AgentPort, state: RunState, member: MemberState, timi
   const title = `${state.ensemble ?? "Ensemble"}: ${member.label}`;
   const prompt = async () =>
     memberBrief({ prompt: await readPrompt(state), runDir: state.dir, memberDir: dir, count: state.members.length, lens: member.lens });
-  const result = await agentStep(port, state, member, title, prompt, timing);
+  const result = await agentStep(port, state, member, memberStep(member), title, prompt, timing);
   if (!result) return;
   if (result.status === "error") {
     member.status = "failed";
@@ -368,7 +391,7 @@ async function synthesize(port: AgentPort, state: RunState, timing: RunTiming): 
   const step = state.synthesizer;
   if (!step || step.status === "done" || step.status === "failed") return;
   const title = `${state.ensemble ?? "Ensemble"}: synthesis`;
-  const result = await agentStep(port, state, step, title, () => synthesisPrompt(state), timing);
+  const result = await agentStep(port, state, step, SYNTHESIZER_STEP, title, () => synthesisPrompt(state), timing);
   if (!result) return;
   if (result.status === "error") {
     step.status = "failed";
@@ -474,6 +497,25 @@ export async function startRun(port: AgentPort, input: StartInput, timing: RunTi
   let id = runId(input.ensemble ?? "ensemble", input.now);
   for (let n = 2; existsSync(path.join(runs, id)); n++) id = `${runId(input.ensemble ?? "ensemble", input.now)}-${n}`;
   const dir = path.join(runs, id);
+
+  // Claim the run before its run.json exists. Creating a member fires agent.open.before,
+  // which picks up the project's unfinished runs: unclaimed, this one would look cut off
+  // and every member would be started a second time.
+  let release!: () => void;
+  active.set(dir, new Promise<void>((resolve) => (release = resolve)));
+  let state: RunState;
+  try {
+    state = await createRun(port, input, id, dir);
+  } finally {
+    // drive() below claims the run again at once: nothing can come between.
+    active.delete(dir);
+    release();
+  }
+  if (state.phase !== "failed") void drive(port, state, timing);
+  return state;
+}
+
+async function createRun(port: AgentPort, input: StartInput, id: string, dir: string): Promise<RunState> {
   await mkdir(dir, { recursive: true });
   await writeFile(path.join(dir, "prompt.md"), `${input.prompt.trim()}\n`, "utf8");
   for (const m of input.members) await mkdir(path.join(dir, m.slug), { recursive: true });
@@ -514,6 +556,7 @@ export async function startRun(port: AgentPort, input: StartInput, timing: RunTi
           title: `${state.ensemble ?? "Ensemble"}: ${member.label}`,
           prompt,
           runId: id,
+          step: memberStep(member),
         });
         member.status = "running";
       } catch (error) {
@@ -531,7 +574,6 @@ export async function startRun(port: AgentPort, input: StartInput, timing: RunTi
     return state;
   }
   await save(state);
-  void drive(port, state, timing);
   return state;
 }
 
